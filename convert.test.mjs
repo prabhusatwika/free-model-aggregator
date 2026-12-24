@@ -315,7 +315,28 @@ test('openai-to-gemini rejects remote image URLs without leaking them and keeps 
   assert.equal(inline.status, 0, inline.stderr);
   assert.equal(JSON.parse(inline.stdout).contents[0].parts[0].inlineData.mimeType, 'image/png');
 });
+test('openai-to-gemini rejects empty inline image data', () => {
+  const result = run('openai-to-gemini', {
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Describe the image' },
+          {
+            type: 'image_url',
+            image_url: {
+              url: 'data:image/png;base64,',
+            },
+          },
+        ],
+      },
+    ],
+  });
 
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /empty.*image|image.*empty/i);
+});
 test('openai-to-gemini keeps the requested candidate count alongside temperature', () => {
   const result = run('openai-to-gemini', { ...chat, n: 3, temperature: 0.4 });
   assert.equal(result.status, 0, result.stderr);

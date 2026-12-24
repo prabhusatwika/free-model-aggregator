@@ -90,6 +90,14 @@ export function convertRequest(route, model, input) {
         }
     }
     if (route === 'openai-to-gemini') {
+        const hasEmptyInlineImage = body.messages.some((m)=>Array.isArray(m.content) && m.content.some((part)=>{
+                if (part?.type !== 'image_url') return false;
+                const url = typeof part.image_url === 'string' ? part.image_url : part.image_url?.url;
+                return typeof url === 'string' && /^data:[^;]+;base64,$/i.test(url);
+            }));
+        if (hasEmptyInlineImage) {
+            throw new Error('Inline image data must not be empty.');
+        }
         const hasRemoteImage = body.messages.some((m)=>Array.isArray(m.content) && m.content.some((part)=>{
                 if (part?.type !== 'image_url') return false;
                 const url = typeof part.image_url === 'string' ? part.image_url : part.image_url?.url;
